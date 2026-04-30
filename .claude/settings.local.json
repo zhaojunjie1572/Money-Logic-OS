@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node --check \"C:/Users/zhaojunjie/Desktop/zid/js/handlers.js\")",
+      "Bash(node --check \"C:/Users/zhaojunjie/Desktop/zid/js/app.js\")",
+      "Bash(node *)",
+      "Bash(curl -s http://localhost:8080/)",
+      "Bash(pkill -f \"node server.js\")",
+      "Bash(lsof -ti:8080)",
+      "Bash(xargs kill *)"
+    ]
+  }
+}

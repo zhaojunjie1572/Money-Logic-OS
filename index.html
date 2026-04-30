@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Money Logic OS</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <!-- Dev Console -->
+  <div id="devConsole" class="dev-console collapsed">
+    <div class="dev-toggle" id="devToggle">
+      <span>⚙️</span>
+      <span>控制台</span>
+    </div>
+    <div class="dev-panel">
+      <div class="dev-header">
+        <h3>开发者控制台</h3>
+        <button id="devClose" class="dev-close">×</button>
+      </div>
+      <div class="dev-tabs">
+        <button class="dev-tab active" data-tab="modules">状态</button>
+        <button class="dev-tab" data-tab="editor">编辑器</button>
+        <button class="dev-tab" data-tab="actions">操作</button>
+        <button class="dev-tab" data-tab="log">日志</button>
+      </div>
+      <div class="dev-content">
+        <!-- Modules Tab -->
+        <div class="dev-tab-content" id="tab-modules">
+          <div class="module-list" id="moduleList"></div>
+        </div>
+        <!-- Editor Tab -->
+        <div class="dev-tab-content" id="tab-editor" style="display:none;">
+          <select id="devSectionSelect" class="dev-section-select">
+            <option value="all">全部数据</option>
+            <option value="api">AI配置</option>
+            <option value="variables">变量</option>
+            <option value="logic">逻辑</option>
+            <option value="profile">档案</option>
+            <option value="matches">匹配</option>
+            <option value="plan">计划</option>
+            <option value="ui">界面设置</option>
+          </select>
+          <textarea id="devEditor" class="dev-editor" placeholder="JSON 数据..."></textarea>
+          <div class="dev-actions">
+            <button id="devApply" class="btn-primary">应用</button>
+            <button id="devReset" class="btn-secondary">重置</button>
+          </div>
+        </div>
+        <!-- Actions Tab -->
+        <div class="dev-tab-content" id="tab-actions" style="display:none;">
+          <div class="dev-actions-grid">
+            <button id="devAnalyzeBtn" class="btn-outline">触发分析</button>
+            <button id="devMatchBtn" class="btn-outline">触发匹配</button>
+            <button id="devPlanBtn" class="btn-outline">触发计划</button>
+            <button id="devSaveBtn" class="btn-outline">保存数据</button>
+            <button id="devClearBtn" class="btn-outline">清空状态</button>
+            <button id="devReloadBtn" class="btn-outline">重载页面</button>
+          </div>
+        </div>
+        <!-- Log Tab -->
+        <div class="dev-tab-content" id="tab-log" style="display:none;">
+          <div id="devLog" class="dev-log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Assistant -->
+  <div id="aiAssistant" class="ai-assistant collapsed">
+    <div class="ai-toggle" id="aiToggle">
+      <span class="ai-toggle-icon">💬</span>
+      <span class="ai-toggle-text">AI助手</span>
+    </div>
+    <div class="ai-panel">
+      <div class="ai-header">
+        <h3>AI 助手</h3>
+        <button id="aiClose" class="ai-close">×</button>
+      </div>
+      <div class="ai-messages" id="aiMessages">
+        <div class="ai-message ai-message-bot">
+          <div class="ai-avatar">🤖</div>
+          <div class="ai-bubble">你好！我是你的AI助手。你可以问我关于赚钱逻辑分析、切入点选择、执行计划等问题。</div>
+          <button class="ai-delete" title="删除">×</button>
+        </div>
+      </div>
+      <div class="ai-input-area">
+        <input type="text" id="aiInput" placeholder="输入问题..." />
+        <button id="aiSendBtn">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>Money Logic OS</h1>
+        <span id="topbarStatus" class="badge">待开始</span>
+      </div>
+      <div class="topbar-right">
+        <input type="color" id="bgColorPicker" value="#f8fafc" title="背景颜色" />
+        <input type="file" id="bgImageInput" accept="image/*" style="display:none" />
+        <button id="setBgColorBtn" class="btn-ghost" title="背景颜色">🎨</button>
+        <button id="setBgImageBtn" class="btn-ghost" title="背景图片">🖼️</button>
+        <div class="data-manager">
+          <button id="dataManagerBtn" class="btn-ghost">📦 数据管理</button>
+          <div class="data-dropdown" id="dataDropdown">
+            <button id="createBackupBtn">创建备份</button>
+            <button id="restoreBackupBtn">恢复备份</button>
+            <button id="viewBackupsBtn">查看历史</button>
+            <hr/>
+            <button id="exportFullBtn">导出全部数据</button>
+            <button id="importFullBtn">导入数据</button>
+          </div>
+        </div>
+        <button id="toggleAllBtn" class="btn-ghost">展开全部</button>
+        <button id="exportBtn" class="btn-ghost">导出</button>
+      </div>
+    </header>
+
+    <div class="quick-status" id="quickStatus">
+      <div class="status-card">
+        <span class="status-label">当前结论</span>
+        <strong id="overviewConclusion">待分析</strong>
+      </div>
+      <div class="status-card">
+        <span class="status-label">推荐打法</span>
+        <strong id="overviewApproach">—</strong>
+      </div>
+      <div class="status-card">
+        <span class="status-label">下步动作</span>
+        <strong id="nextAction">输入案例</strong>
+      </div>
+      <div class="status-card status-progress">
+        <span class="status-label">完成进度</span>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <span class="progress-text" id="progressText">0/6</span>
+      </div>
+    </div>
+
+    <main class="accordion" id="mainAccordion">
+      <!-- 研究入口 -->
+      <section class="acc-panel" data-section="research">
+        <button class="acc-trigger" data-target="research-content">
+          <span class="acc-title">
+            <span class="acc-num">1</span>
+            <span class="acc-name">研究入口</span>
+          </span>
+          <span id="researchState" class="badge badge-muted">可选</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="research-content">
+          <div class="acc-body">
+            <div class="form-row">
+              <div class="form-group form-grow">
+                <label>研究对象</label>
+                <input id="subjectName" placeholder="博主/店铺/岗位" />
+              </div>
+              <div class="form-group">
+                <label>类型</label>
+                <select id="subjectType">
+                  <option value="person">个人</option>
+                  <option value="job">工作</option>
+                  <option value="store">店铺</option>
+                  <option value="industry">行业</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>深度</label>
+                <select id="researchDepth">
+                  <option value="quick">快速</option>
+                  <option value="standard" selected>标准</option>
+                  <option value="deep">深度</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>模式</label>
+                <select id="researchMode">
+                  <option value="guided" selected>引导</option>
+                  <option value="model">模型联网</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:12px;">
+              <div class="form-group form-grow">
+                <label>已知信息</label>
+                <textarea id="subjectClues" placeholder="你观察到的" rows="2"></textarea>
+              </div>
+              <div class="form-group form-grow">
+                <label>需求线索</label>
+                <textarea id="demandClues" placeholder="目标痛点" rows="2"></textarea>
+              </div>
+              <div class="form-group form-grow">
+                <label>补充来源</label>
+                <textarea id="sourceNotes" placeholder="链接/摘要" rows="2"></textarea>
+              </div>
+            </div>
+            <div class="toolbar" style="margin-top:12px;">
+              <button id="researchBtn" class="btn-primary">生成研究链</button>
+              <button id="useResearchBtn" class="btn-outline">带入案例分析</button>
+            </div>
+            <div class="research-results" id="researchResults" style="display:none;">
+              <div class="result-tile">
+                <span class="result-label">需求地图</span>
+                <div id="demandMap" class="empty">—</div>
+              </div>
+              <div class="result-tile">
+                <span class="result-label">调查提纲</span>
+                <div id="researchQuestions" class="empty">—</div>
+              </div>
+              <div class="result-tile">
+                <span class="result-label">价值链</span>
+                <div id="valueChain" class="empty">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 案例输入 -->
+      <section class="acc-panel" data-section="case">
+        <button class="acc-trigger" data-target="case-content">
+          <span class="acc-title">
+            <span class="acc-num">2</span>
+            <span class="acc-name">案例分析</span>
+          </span>
+          <span id="analysisState" class="badge badge-muted">待分析</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="case-content">
+          <div class="acc-body">
+            <div class="case-layout">
+              <div class="case-main">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>分析对象</label>
+                    <select id="caseType">
+                      <option value="person">人</option>
+                      <option value="store">店</option>
+                      <option value="market">市场</option>
+                      <option value="industry">行业</option>
+                    </select>
+                  </div>
+                </div>
+                <!-- 人 -->
+                <div id="fields-person" class="case-fields">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>姓名</label>
+                      <input id="personName" placeholder="姓名或昵称" />
+                    </div>
+                    <div class="form-group">
+                      <label>职业</label>
+                      <input id="personJob" placeholder="当前职业身份" />
+                    </div>
+                    <div class="form-group form-grow">
+                      <label>工作内容</label>
+                      <input id="personWork" placeholder="具体做什么" />
+                    </div>
+                  </div>
+                </div>
+                <!-- 店 -->
+                <div id="fields-store" class="case-fields" style="display:none;">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>店名</label>
+                      <input id="storeName" placeholder="店铺名称" />
+                    </div>
+                    <div class="form-group">
+                      <label>行业</label>
+                      <input id="storeIndustry" placeholder="所属行业" />
+                    </div>
+                    <div class="form-group form-grow">
+                      <label>经营范围</label>
+                      <input id="storeBusiness" placeholder="主要业务和产品" />
+                    </div>
+                  </div>
+                </div>
+                <!-- 市场 -->
+                <div id="fields-market" class="case-fields" style="display:none;">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>市场分类</label>
+                      <input id="marketCategory" placeholder="如：餐饮、零售、服务" />
+                    </div>
+                    <div class="form-group">
+                      <label>辐射范围</label>
+                      <select id="marketScope">
+                        <option value="社区">社区级</option>
+                        <option value="区域">区域级</option>
+                        <option value="城市">城市级</option>
+                        <option value="全国">全国级</option>
+                      </select>
+                    </div>
+                    <div class="form-group form-grow">
+                      <label>市场特征</label>
+                      <input id="marketFeature" placeholder="市场特点和机会" />
+                    </div>
+                  </div>
+                </div>
+                <!-- 行业 -->
+                <div id="fields-industry" class="case-fields" style="display:none;">
+                  <div class="form-row">
+                    <div class="form-group form-grow">
+                      <label>细分领域</label>
+                      <input id="industryField" placeholder="具体行业领域" />
+                    </div>
+                    <div class="form-group form-grow">
+                      <label>利润节点</label>
+                      <input id="industryProfit" placeholder="主要利润来源" />
+                    </div>
+                    <div class="form-group">
+                      <label>行业阶段</label>
+                      <select id="industryStage">
+                        <option value="早期">早期</option>
+                        <option value="成长期">成长期</option>
+                        <option value="成熟期">成熟期</option>
+                        <option value="衰退期">衰退期</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>案例内容</label>
+                  <textarea id="caseText" placeholder="写下你观察到的赚钱方式、客户、渠道、定价、复购、壁垒。" rows="4"></textarea>
+                </div>
+                <div class="form-row">
+                  <div class="form-group form-grow">
+                    <label>导入网址</label>
+                    <input id="caseUrl" placeholder="输入URL自动抓取内容" />
+                  </div>
+                  <div class="form-group">
+                    <label>文件导入</label>
+                    <input id="caseFile" type="file" accept=".txt,.md,.html,.json,.csv,.pdf" style="min-height:36px;padding:6px 12px;" />
+                  </div>
+                  <div class="form-group" style="justify-content:flex-end;">
+                    <button id="fetchUrlBtn" class="btn-outline" style="height:36px;">抓取网页</button>
+                    <button id="importFileBtn" class="btn-outline" style="height:36px;">导入文件</button>
+                  </div>
+                </div>
+                <div id="importStatus" class="hint" style="display:none;"></div>
+                <div class="quick-chips">
+                  <button class="chip" data-template="本地咖啡店通过小红书种草+会员卡复购+周边商品提升客单价">本地店</button>
+                  <button class="chip" data-template="个人顾问通过短视频吸引精准客户，靠咨询服务和训练营变现">个人IP</button>
+                  <button class="chip" data-template="细分行业通过信息差、供应链整合和渠道代理赚取利润">行业案例</button>
+                  <button class="chip" data-template="夫妻店通过社区团购、熟客转介绍和节日礼盒获得稳定现金流">社区生意</button>
+                </div>
+                <p class="hint">描述越具体，分析越精准</p>
+                <button id="analyzeBtn" class="btn-primary btn-lg">生成赚钱逻辑</button>
+              </div>
+              <div class="case-side">
+                <h4>个人画像</h4>
+                <div class="form-group">
+                  <label>技能</label>
+                  <input id="skills" placeholder="短视频, 销售, 社群" />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>预算(元)</label>
+                    <input id="budget" type="number" value="5000" />
+                  </div>
+                  <div class="form-group">
+                    <label>每周时间(h)</label>
+                    <input id="hours" type="number" value="15" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>风险偏好</label>
+                  <select id="risk">
+                    <option value="low">低</option>
+                    <option value="mid" selected>中</option>
+                    <option value="high">高</option>
+                  </select>
+                </div>
+                <button id="matchBtn" class="btn-secondary btn-lg">匹配切入点</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分析结果 -->
+      <section class="acc-panel acc-panel-open" data-section="result">
+        <button class="acc-trigger" data-target="result-content">
+          <span class="acc-title">
+            <span class="acc-num">3</span>
+            <span class="acc-name">分析结果</span>
+          </span>
+          <span id="resultState" class="badge badge-muted">待分析</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="result-content">
+          <div class="acc-body">
+            <div class="result-grid" id="resultGrid">
+              <div class="result-card result-main">
+                <h4>核心判断</h4>
+                <div id="logicSummary" class="empty">完成案例输入后显示结论</div>
+                <div class="flywheel" id="flywheel"></div>
+              </div>
+              <div class="result-card">
+                <h4>收入与获客</h4>
+                <div id="logicLists"></div>
+              </div>
+              <div class="result-card">
+                <h4>风险与依赖</h4>
+                <div id="riskLists"></div>
+              </div>
+              <div class="result-card">
+                <h4>推荐切入点</h4>
+                <div id="matchCards"></div>
+              </div>
+              <div class="result-card result-wide">
+                <h4>切入策略线</h4>
+                <div id="ideaDeck"></div>
+              </div>
+              <div class="result-card result-wide">
+                <h4>策略判断</h4>
+                <div id="thesisCards"></div>
+              </div>
+              <div class="result-card result-wide">
+                <h4>事实/推断/假设</h4>
+                <div id="claimAudit"></div>
+              </div>
+              <div class="result-card">
+                <h4>个人适配</h4>
+                <div id="fitSummary" class="empty">—</div>
+              </div>
+              <div class="result-card">
+                <h4>下步动作</h4>
+                <div id="nextMoves" class="empty">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 环境与约束 -->
+      <section class="acc-panel" data-section="variable">
+        <button class="acc-trigger" data-target="variable-content">
+          <span class="acc-title">
+            <span class="acc-num">4</span>
+            <span class="acc-name">环境与约束</span>
+          </span>
+          <span id="variableState" class="badge badge-muted">待补充</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="variable-content">
+          <div class="acc-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>市场阶段</label>
+                <select id="marketPhase">
+                  <option value="early">早期增量</option>
+                  <option value="crowded">成熟拥挤</option>
+                  <option value="local">区域机会</option>
+                  <option value="niche">细分小众</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>竞争强度</label>
+                <select id="competitionLevel">
+                  <option value="low">低</option>
+                  <option value="mid" selected>中</option>
+                  <option value="high">高</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>现金紧迫度</label>
+                <select id="cashUrgency">
+                  <option value="low">低</option>
+                  <option value="mid" selected>中</option>
+                  <option value="high">高</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>目标月收益</label>
+                <input id="monthlyGoal" type="number" value="10000" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:12px;">
+              <div class="form-group form-grow">
+                <label>资源优势</label>
+                <textarea id="resourceAdvantage" placeholder="本地商家/短视频能力/供应链" rows="2"></textarea>
+              </div>
+              <div class="form-group form-grow">
+                <label>限制条件</label>
+                <textarea id="currentConstraint" placeholder="没团队/预算有限/只能晚上做" rows="2"></textarea>
+              </div>
+            </div>
+            <button id="refreshStrategyBtn" class="btn-primary" style="margin-top:12px;">生成切入策略</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 目标牵引 -->
+      <section class="acc-panel" data-section="target">
+        <button class="acc-trigger" data-target="target-content">
+          <span class="acc-title">
+            <span class="acc-num">5</span>
+            <span class="acc-name">目标牵引</span>
+          </span>
+          <span id="targetState" class="badge badge-muted">待设定</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="target-content">
+          <div class="acc-body">
+            <div class="form-row">
+              <div class="form-group form-grow">
+                <label>目标对象</label>
+                <input id="targetAudience" placeholder="同城宝妈/小店老板" />
+              </div>
+              <div class="form-group form-grow">
+                <label>高目标</label>
+                <input id="northStarGoal" placeholder="90天首个1万月利润" />
+              </div>
+              <div class="form-group">
+                <label>周期</label>
+                <select id="goalHorizon">
+                  <option value="30">30天</option>
+                  <option value="90" selected>90天</option>
+                  <option value="180">180天</option>
+                  <option value="365">365天</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>自信基线</label>
+                <select id="confidenceMode">
+                  <option value="steady" selected>稳步</option>
+                  <option value="assertive">强自信</option>
+                  <option value="stretch">高压</option>
+                </select>
+              </div>
+            </div>
+            <button id="setTargetBtn" class="btn-primary" style="margin-top:12px;">生成目标牵引</button>
+            <div class="goal-results" id="goalResults" style="display:none;">
+              <div class="goal-card">
+                <h5>目标对象</h5>
+                <div id="audienceFocus" class="empty">—</div>
+              </div>
+              <div class="goal-card">
+                <h5>牵引语</h5>
+                <div id="goalStatement" class="empty">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 行动规则 -->
+      <section class="acc-panel" data-section="order">
+        <button class="acc-trigger" data-target="order-content">
+          <span class="acc-title">
+            <span class="acc-num">6</span>
+            <span class="acc-name">行动规则</span>
+          </span>
+          <span id="orderState" class="badge badge-muted">待设定</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="order-content">
+          <div class="acc-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>推进原则</label>
+                <select id="actionPrinciple">
+                  <option value="truth" selected>先真再增</option>
+                  <option value="cash">先现金流</option>
+                  <option value="quality">先结果</option>
+                  <option value="speed">先速度</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>决策秩序</label>
+                <select id="decisionOrder">
+                  <option value="demand">需求优先</option>
+                  <option value="value" selected>价值优先</option>
+                  <option value="conversion">转化优先</option>
+                  <option value="retention">复购优先</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>行动约束</label>
+                <select id="executionDiscipline">
+                  <option value="focus" selected>单点聚焦</option>
+                  <option value="rhythm">稳定节奏</option>
+                  <option value="measure">数据驱动</option>
+                  <option value="hard">高压执行</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>判断标准</label>
+                <select id="correctnessRule">
+                  <option value="evidence" selected>证据优先</option>
+                  <option value="customer">客户反馈</option>
+                  <option value="profit">利润优先</option>
+                  <option value="longterm">长期性</option>
+                </select>
+              </div>
+            </div>
+            <button id="buildOrderBtn" class="btn-primary" style="margin-top:12px;">生成行动秩序</button>
+            <div class="order-results" id="orderResults" style="display:none;">
+              <div class="order-card">
+                <h5>行动秩序</h5>
+                <div id="orderGuide" class="empty">—</div>
+              </div>
+              <div class="order-card">
+                <h5>现在该做什么</h5>
+                <div id="correctAction" class="empty">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 推进计划 -->
+      <section class="acc-panel" data-section="plan">
+        <button class="acc-trigger" data-target="plan-content">
+          <span class="acc-title">
+            <span class="acc-num">7</span>
+            <span class="acc-name">推进计划</span>
+          </span>
+          <span id="planState" class="badge badge-muted">待生成</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="plan-content">
+          <div class="acc-body">
+            <div class="toolbar">
+              <input id="targetNode" class="toolbar-input" placeholder="切入点，如：本地流量获客" />
+              <button id="planBtn" class="btn-primary">生成计划</button>
+              <button id="importPlanBtn" class="btn-outline">导入看板</button>
+            </div>
+            <div class="plan-board" id="planBoard">
+              <div class="phase-card">
+                <h4>30天</h4>
+                <div id="plan30" class="empty">—</div>
+              </div>
+              <div class="phase-card">
+                <h4>60天</h4>
+                <div id="plan60" class="empty">—</div>
+              </div>
+              <div class="phase-card">
+                <h4>90天</h4>
+                <div id="plan90" class="empty">—</div>
+              </div>
+              <div class="phase-card phase-guard">
+                <h4>护栏</h4>
+                <div id="guardrails" class="empty">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 任务看板 -->
+      <section class="acc-panel" data-section="kanban">
+        <button class="acc-trigger" data-target="kanban-content">
+          <span class="acc-title">
+            <span class="acc-num">8</span>
+            <span class="acc-name">任务看板</span>
+          </span>
+          <span id="boardMeta" class="badge badge-muted">0 项</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="kanban-content">
+          <div class="acc-body">
+            <div class="toolbar">
+              <input id="taskTitle" class="toolbar-input" placeholder="任务标题" />
+              <select id="taskStatus">
+                <option value="todo">待办</option>
+                <option value="doing">进行中</option>
+                <option value="blocked">阻塞</option>
+                <option value="done">完成</option>
+              </select>
+              <button id="addTaskBtn" class="btn-primary">添加</button>
+            </div>
+            <div class="kanban" id="kanban"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI配置 -->
+      <section class="acc-panel" data-section="ai">
+        <button class="acc-trigger" data-target="ai-content">
+          <span class="acc-title">
+            <span class="acc-num">9</span>
+            <span class="acc-name">AI 配置</span>
+          </span>
+          <span id="apiPill" class="badge badge-muted">未连接</span>
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-content" id="ai-content">
+          <div class="acc-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Provider</label>
+                <select id="apiProvider">
+                  <option value="openai">OpenAI</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="minimax">MiniMax (联网)</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+              <div class="form-group form-grow">
+                <label>API Base URL</label>
+                <input id="apiBase" placeholder="https://api.openai.com/v1" />
+              </div>
+              <div class="form-group form-grow">
+                <label>API Key</label>
+                <input id="apiKey" type="password" placeholder="sk-..." />
+              </div>
+              <div class="form-group">
+                <label>Model</label>
+                <input id="apiModel" placeholder="gpt-4.1-mini" />
+              </div>
+            </div>
+            <div class="toolbar">
+              <button id="fetchModelsBtn" class="btn-outline">拉取模型</button>
+              <select id="apiModelSelect" class="select-sm"><option value="">选择模型</option></select>
+              <div class="toolbar-spacer"></div>
+              <button id="saveApiBtn" class="btn-primary">保存</button>
+              <button id="clearApiBtn" class="btn-ghost">清空</button>
+            </div>
+            <div class="skills-section">
+              <label class="skills-label">Skills (技能扩展)</label>
+              <div class="skills-list">
+                <label class="skill-toggle">
+                  <input type="checkbox" id="skill-websearch" />
+                  <span>🌐 联网搜索</span>
+                </label>
+                <label class="skill-toggle">
+                  <input type="checkbox" id="skill-analysis" />
+                  <span>📊 数据分析</span>
+                </label>
+                <label class="skill-toggle">
+                  <input type="checkbox" id="skill-research" />
+                  <span>🔍 深度研究</span>
+                </label>
+              </div>
+            </div>
+            <p id="apiStatus" class="hint"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-text">数据保存在浏览器本地</span>
+      <span class="footer-text" id="saveIndicator">已保存</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

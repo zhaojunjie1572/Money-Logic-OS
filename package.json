@@ -1,0 +1,8 @@
+{
+  "name": "money-logic-os",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js"
+  }
+}
